@@ -1,0 +1,78 @@
+{
+  "id": "shell",
+  "name": "Shell",
+  "description": "Run local shell commands through Corax with explicit dangerous permissions and secret-safety guardrails.",
+  "version": "1.0.0",
+  "author": "Corax",
+  "license": "MIT",
+  "homepage": "",
+  "tags": [
+    "shell",
+    "tool"
+  ],
+  "permission_level": "dangerous",
+  "risk_level": "high",
+  "side_effects": [
+    "execute_code"
+  ],
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "operation": {
+        "type": "string",
+        "enum": [
+          "run",
+          "validate"
+        ]
+      },
+      "command": {
+        "type": "string"
+      },
+      "cwd": {
+        "type": "string"
+      },
+      "timeout_seconds": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "command"
+    ]
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "operation": {
+        "type": "string"
+      },
+      "command": {
+        "type": "string"
+      },
+      "exit_code": {
+        "type": "integer"
+      },
+      "stdout": {
+        "type": "string"
+      },
+      "stderr": {
+        "type": "string"
+      },
+      "timed_out": {
+        "type": "boolean"
+      },
+      "safe": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "operation",
+      "command",
+      "safe"
+    ]
+  },
+  "entrypoint": "main:ShellCapability",
+  "dependencies": [],
+  "capability_type": "tool",
+  "min_core_version": "0.1.0",
+  "sdk_version": "0.1.0"
+}

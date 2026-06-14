@@ -1,0 +1,9 @@
+{
+  "task_id": "example-task",
+  "session_id": "example-session",
+  "input": {
+    "operation": "run",
+    "command": "printf 'hello from corax shell\\n'",
+    "timeout_seconds": 5
+  }
+}
