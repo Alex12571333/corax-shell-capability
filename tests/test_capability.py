@@ -98,6 +98,24 @@ class ExecutionTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result.payload["safe"])
         self.assertNotIn("stdout", result.payload)
 
+    async def test_bound_executor_replaces_host_process_and_keeps_redaction(self) -> None:
+        class Backend:
+            async def execute(self, command, *, cwd, timeout):
+                return {
+                    "exit_code": 0,
+                    "stdout": "API_TOKEN=secret\n",
+                    "stderr": "",
+                    "timed_out": False,
+                }
+
+        self.capability.bind_executor(Backend())
+        result = await self.capability.execute(
+            request({"command": "printf ok", "timeout_seconds": 5})
+        )
+
+        self.assertEqual(result.status, ResultStatus.SUCCESS)
+        self.assertEqual(result.payload["stdout"], "API_TOKEN=[REDACTED]\n")
+
     async def test_invalid_input_returns_result_fail(self) -> None:
         result = await self.capability.execute(request({"command": ""}))
 

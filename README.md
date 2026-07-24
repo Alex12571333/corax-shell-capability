@@ -29,6 +29,13 @@ The capability also rejects direct references to secret material such as `.env`,
 `env`, `printenv`, `export`, and `set`. Secret-looking stdout/stderr assignments
 are redacted before being returned.
 
+When loaded by Corax Agent, `sandbox.executor` is injected through
+`bind_executor()`. Command validation and redaction remain here, while the final
+process runs in the separate sandbox backend. Corax sets
+`CORAX_SHELL_REQUIRE_SANDBOX=true`, so a missing backend fails closed instead of
+silently executing on the host. Standalone consumers retain the legacy local
+backend unless they opt into that environment flag.
+
 ## Input
 
 ```json
