@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any
 
 from agent_core import (
-    Capability,
     CapabilityRequest,
     CoreError,
     ErrorCode,
@@ -24,9 +23,10 @@ from agent_core import (
     Result,
     RiskLevel,
     SideEffect,
+    ToolCapability,
 )
 from agent_core import schema as core_schema
-from agent_sdk import capability
+from agent_sdk import tool
 
 CAPABILITY_ID = "shell"
 CAPABILITY_NAME = "Shell"
@@ -164,7 +164,7 @@ def _normalize_input(request: CapabilityRequest) -> tuple[str, str, Path | None,
     return operation, command, _resolve_cwd(request.input.get("cwd")), timeout
 
 
-@capability(
+@tool(
     id=CAPABILITY_ID,
     name=CAPABILITY_NAME,
     description=(
@@ -176,16 +176,15 @@ def _normalize_input(request: CapabilityRequest) -> tuple[str, str, Path | None,
     license="MIT",
     tags=["shell", "tool"],
     permission_level=PermissionLevel.DANGEROUS,
+    required_scopes=["system.shell"],
     risk_level=RiskLevel.HIGH,
     side_effects=[SideEffect.EXECUTE_CODE],
     input_schema=INPUT_SCHEMA,
     output_schema=OUTPUT_SCHEMA,
     entrypoint="main:ShellCapability",
-    capability_type="tool",
-    min_core_version="0.1.0",
-    sdk_version="0.1.0",
+    min_core_version="0.2.0",
 )
-class ShellCapability(Capability):
+class ShellCapability(ToolCapability):
     """Execute guarded local shell commands."""
 
     async def execute(self, request: CapabilityRequest) -> Result:

@@ -6,15 +6,19 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from agent_core import (
-    Capability,
     CapabilityRequest,
     ErrorCode,
     PermissionLevel,
     ResultStatus,
     RiskLevel,
     SideEffect,
+    ToolCapability,
 )
-from agent_sdk import CapabilityManifest, load_instance, validate_manifest
+from agent_sdk import (
+    ExtensionManifest,
+    load_extension_instance,
+    validate_extension_manifest,
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -29,8 +33,8 @@ def request(payload: dict) -> CapabilityRequest:
 
 class ManifestTests(unittest.TestCase):
     def test_manifest_is_sdk_valid(self) -> None:
-        manifest = CapabilityManifest.load(PROJECT_ROOT)
-        result = validate_manifest(manifest, core_version="0.1.0")
+        manifest = ExtensionManifest.load(PROJECT_ROOT)
+        result = validate_extension_manifest(manifest, core_version="0.2.0")
 
         self.assertTrue(result.ok, result.errors)
         self.assertEqual(manifest.id, "shell")
@@ -39,36 +43,40 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(manifest.risk_level, RiskLevel.HIGH)
         self.assertEqual(manifest.side_effects, (SideEffect.EXECUTE_CODE,))
         self.assertEqual(manifest.entrypoint, "main:ShellCapability")
-        self.assertEqual(manifest.capability_type.value, "tool")
+        self.assertEqual(manifest.kind.value, "tool")
 
     def test_manifest_json_matches_required_package_identity(self) -> None:
-        data = json.loads((PROJECT_ROOT / "capability.json").read_text())
+        data = json.loads((PROJECT_ROOT / "extension.json").read_text())
 
         self.assertEqual(data["id"], "shell")
         self.assertEqual(data["name"], "Shell")
         self.assertEqual(data["version"], "1.0.0")
         self.assertEqual(data["author"], "Corax")
         self.assertEqual(data["license"], "MIT")
-        self.assertEqual(data["capability_type"], "tool")
-        self.assertEqual(data["min_core_version"], "0.1.0")
-        self.assertEqual(data["sdk_version"], "0.1.0")
+        self.assertEqual(data["kind"], "tool")
+        self.assertEqual(data["compatibility"]["min_core_version"], "0.2.0")
+        self.assertEqual(data["compatibility"]["sdk_version"], "0.2.0")
 
 
 class LoaderTests(unittest.TestCase):
     def test_capability_loads_through_sdk_loader(self) -> None:
-        manifest = CapabilityManifest.load(PROJECT_ROOT)
-        capability = load_instance(manifest, PROJECT_ROOT, core_version="0.1.0")
+        manifest = ExtensionManifest.load(PROJECT_ROOT)
+        capability = load_extension_instance(
+            manifest, PROJECT_ROOT, core_version="0.2.0"
+        )
 
-        self.assertIsInstance(capability, Capability)
+        self.assertIsInstance(capability, ToolCapability)
         self.assertEqual(capability.id, "shell")
-        self.assertEqual(capability.required_scopes, set())
+        self.assertEqual(capability.required_scopes, {"system.shell"})
         self.assertEqual(capability.side_effects, {SideEffect.EXECUTE_CODE})
 
 
 class ExecutionTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
-        manifest = CapabilityManifest.load(PROJECT_ROOT)
-        self.capability = load_instance(manifest, PROJECT_ROOT, core_version="0.1.0")
+        manifest = ExtensionManifest.load(PROJECT_ROOT)
+        self.capability = load_extension_instance(
+            manifest, PROJECT_ROOT, core_version="0.2.0"
+        )
 
     async def test_capability_execute_works(self) -> None:
         result = await self.capability.execute(

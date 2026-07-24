@@ -1,21 +1,20 @@
 # Corax Shell Capability
 
-Standalone Corax capability package for running local shell commands through the
-Corax capability interface.
+Standalone Corax `tool` extension for running local shell commands.
 
 This repository contains only the capability package. It does not create or
 modify Corax Core, Corax SDK, Corax Agent, a runtime, or an agent scaffold.
 
 ## Compatibility
 
-- `agent-core` / `corax-core`: `>=0.1.0,<0.2.0`
-- `agent-sdk` / `corax-sdk`: `0.1.x`
-- Capability type: `tool`
+- `agent-core` / `corax-core`: `>=0.2.0,<0.3.0`
+- `agent-sdk` / `corax-sdk`: `>=0.2.0,<0.3.0`
+- Extension kind: `tool`
 - Entrypoint: `main:ShellCapability`
 
-The implementation subclasses `agent_core.Capability`, returns
-`agent_core.Result`, and uses the public `agent_sdk.capability` decorator plus
-SDK manifest validation/loader APIs.
+The implementation subclasses `agent_core.ToolCapability`, returns
+`agent_core.Result`, and uses the public `agent_sdk.tool` decorator plus typed
+extension validation/loader APIs.
 
 ## Security Model
 
@@ -66,5 +65,5 @@ Install dependencies, then run:
 python -m unittest discover -s tests -v
 ```
 
-The SDK validator accepts `capability.json`, and the SDK loader can instantiate
+The SDK validator accepts `extension.json`, and the SDK loader can instantiate
 `main:ShellCapability` from this package directory.

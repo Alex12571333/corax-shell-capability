@@ -18,7 +18,7 @@ dependencies = [
 
 [tool.hatch.build.targets.wheel]
 include = [
-  "capability.json",
+  "extension.json",
   "main.py",
   "README.md",
   "examples/*.json"

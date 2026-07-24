@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0",
+  "id": "shell",
+  "kind": "tool",
+  "name": "Shell",
+  "description": "Run local shell commands through Corax with explicit dangerous permissions and secret-safety guardrails.",
+  "version": "1.0.0",
+  "author": "Corax",
+  "license": "MIT",
+  "homepage": "",
+  "tags": [
+    "shell",
+    "tool"
+  ],
+  "interfaces": [
+    "agent.tool/v1"
+  ],
+  "exposure": "agent",
+  "entrypoint": "main:ShellCapability",
+  "dependencies": [],
+  "security": {
+    "permission_level": "dangerous",
+    "required_scopes": ["system.shell"],
+    "risk_level": "high",
+    "side_effects": [
+      "execute_code"
+    ],
+    "secrets": []
+  },
+  "schemas": {
+    "config": {},
+    "input": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "run",
+            "validate"
+          ]
+        },
+        "command": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "timeout_seconds": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "command"
+      ]
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "exit_code": {
+          "type": "integer"
+        },
+        "stdout": {
+          "type": "string"
+        },
+        "stderr": {
+          "type": "string"
+        },
+        "timed_out": {
+          "type": "boolean"
+        },
+        "safe": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "operation",
+        "command",
+        "safe"
+      ]
+    }
+  },
+  "compatibility": {
+    "min_core_version": "0.2.0",
+    "sdk_version": "0.2.0"
+  }
+}
