@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any
 
 from agent_core import (
-    Capability,
     CapabilityRequest,
     CoreError,
     ErrorCode,
@@ -24,9 +23,10 @@ from agent_core import (
     Result,
     RiskLevel,
     SideEffect,
+    ToolCapability,
 )
 from agent_core import schema as core_schema
-from agent_sdk import capability
+from agent_sdk import tool
 
 CAPABILITY_ID = "shell"
 CAPABILITY_NAME = "Shell"
@@ -164,7 +164,7 @@ def _normalize_input(request: CapabilityRequest) -> tuple[str, str, Path | None,
     return operation, command, _resolve_cwd(request.input.get("cwd")), timeout
 
 
-@capability(
+@tool(
     id=CAPABILITY_ID,
     name=CAPABILITY_NAME,
     description=(
@@ -176,17 +176,24 @@ def _normalize_input(request: CapabilityRequest) -> tuple[str, str, Path | None,
     license="MIT",
     tags=["shell", "tool"],
     permission_level=PermissionLevel.DANGEROUS,
+    required_scopes=["system.shell"],
     risk_level=RiskLevel.HIGH,
     side_effects=[SideEffect.EXECUTE_CODE],
     input_schema=INPUT_SCHEMA,
     output_schema=OUTPUT_SCHEMA,
     entrypoint="main:ShellCapability",
-    capability_type="tool",
-    min_core_version="0.1.0",
-    sdk_version="0.1.0",
+    min_core_version="0.2.0",
 )
-class ShellCapability(Capability):
+class ShellCapability(ToolCapability):
     """Execute guarded local shell commands."""
+
+    def __init__(self) -> None:
+        self._executor: Any | None = None
+
+    def bind_executor(self, executor: Any | None) -> None:
+        """Bind a host-selected sandbox backend after extension loading."""
+
+        self._executor = executor
 
     async def execute(self, request: CapabilityRequest) -> Result:
         try:
@@ -235,6 +242,24 @@ class ShellCapability(Capability):
         cwd: Path | None,
         timeout: float,
     ) -> Result:
+        if self._executor is not None:
+            outcome = await self._executor.execute(
+                command,
+                cwd=cwd,
+                timeout=timeout,
+            )
+            return self._result_from_outcome(request, command, outcome)
+        if os.getenv("CORAX_SHELL_REQUIRE_SANDBOX", "").strip().lower() in {
+            "1",
+            "true",
+            "yes",
+            "on",
+        }:
+            return _fail(
+                request,
+                ErrorCode.DEPENDENCY_FAILED,
+                "shell sandbox backend is unavailable",
+            )
         process = await asyncio.create_subprocess_shell(
             command,
             cwd=str(cwd) if cwd is not None else None,
@@ -252,14 +277,30 @@ class ShellCapability(Capability):
             process.kill()
             stdout_bytes, stderr_bytes = await process.communicate()
 
-        stdout = _trim_output(_redact_secrets(stdout_bytes.decode("utf-8", "replace")))
-        stderr = _trim_output(_redact_secrets(stderr_bytes.decode("utf-8", "replace")))
-        exit_code = process.returncode
+        return self._result_from_outcome(
+            request,
+            command,
+            {
+                "exit_code": process.returncode,
+                "stdout": stdout_bytes.decode("utf-8", "replace"),
+                "stderr": stderr_bytes.decode("utf-8", "replace"),
+                "timed_out": timed_out,
+            },
+        )
 
+    def _result_from_outcome(
+        self,
+        request: CapabilityRequest,
+        command: str,
+        outcome: dict[str, Any],
+    ) -> Result:
+        stdout = _trim_output(_redact_secrets(str(outcome.get("stdout", ""))))
+        stderr = _trim_output(_redact_secrets(str(outcome.get("stderr", ""))))
+        timed_out = bool(outcome.get("timed_out", False))
         payload = {
             "operation": "run",
             "command": command,
-            "exit_code": exit_code,
+            "exit_code": int(outcome.get("exit_code", -1)),
             "stdout": stdout,
             "stderr": stderr,
             "timed_out": timed_out,

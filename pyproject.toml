@@ -16,9 +16,12 @@ dependencies = [
   "agent-sdk @ git+https://github.com/Alex12571333/agent-sdk.git"
 ]
 
+[tool.hatch.metadata]
+allow-direct-references = true
+
 [tool.hatch.build.targets.wheel]
 include = [
-  "capability.json",
+  "extension.json",
   "main.py",
   "README.md",
   "examples/*.json"
