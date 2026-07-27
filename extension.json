@@ -12,6 +12,34 @@
     "shell",
     "tool"
   ],
+  "routing": {
+    "title": "Local shell",
+    "summary": "Validate or run a local shell command in an explicit working directory.",
+    "domains": [
+      "shell",
+      "development"
+    ],
+    "intents": [
+      "run a command-line program",
+      "execute tests or build commands",
+      "inspect repository state with command-line tools"
+    ],
+    "examples": [
+      "Run pytest",
+      "Проверь git status",
+      "Выполни npm run build"
+    ],
+    "anti_examples": [
+      "edit a text file",
+      "read a workspace file",
+      "search the public web"
+    ],
+    "channels": [
+      "console",
+      "tui",
+      "telegram"
+    ]
+  },
   "interfaces": [
     "agent.tool/v1"
   ],
